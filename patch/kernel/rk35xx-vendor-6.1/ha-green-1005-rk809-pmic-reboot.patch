@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Armbian HA Green <armbian@localhost>
+Date: Tue, 15 Sep 2026 22:15:00 +0800
+Subject: [PATCH] mfd: rk808: HA Green PMIC reboot via DEV_RST
+
+Rockchip CRU restart alone does not bring HA Green back after reboot.
+Trigger RK809 PMIC restart (NPOR) on SYSTEM_RESTART.
+
+---
+diff --git a/drivers/mfd/rk808.c b/drivers/mfd/rk808.c
+index 11111111111..22222222222 c06fd9d4e18c 100644
+--- a/drivers/mfd/rk808.c
++++ b/drivers/mfd/rk808.c
+@@ -887,6 +887,31 @@ static void rk801_device_reboot(void)
+ 
+ 	dev_info(&rk808_i2c_client->dev, "rk801 system reboot ready\n");
+ }
++static void rk817_ha_green_device_reboot(void)
++{
++	struct rk808 *rk808 = i2c_get_clientdata(rk808_i2c_client);
++	int ret;
++
++	if (!rk808 || !of_machine_is_compatible("rockchip,rk3566-ha-green"))
++		return;
++
++	dev_info(&rk808_i2c_client->dev, "HA Green PMIC reboot\n");
++
++	ret = regmap_update_bits(rk808->regmap, RK817_SYS_CFG(3),
++				 RK817_RST_FUNC_MSK, RK817_RST_FUNC_DEV);
++	if (ret)
++		dev_err(&rk808_i2c_client->dev,
++			"HA Green reboot: RST_FUNC error %d\n", ret);
++
++	ret = regmap_update_bits(rk808->regmap, RK817_SYS_CFG(3),
++				 DEV_RST, DEV_RST);
++	if (ret)
++		dev_err(&rk808_i2c_client->dev,
++			"HA Green reboot: DEV_RST error %d\n", ret);
++
++	mdelay(100);
++}
++
+ 
+ static int rk801_device_shutdown_prepare(struct sys_off_data *data)
+ {
+@@ -1454,6 +1479,12 @@ static int rk808_probe(struct i2c_client *client,
+ 		return -EINVAL;
+ 	}
+ 
++	if ((rk808->variant == RK809_ID || rk808->variant == RK817_ID) &&
++	    of_machine_is_compatible("rockchip,rk3566-ha-green")) {
++		device_shutdown_fn = rk8xx_device_shutdown;
++		device_reboot_fn = rk817_ha_green_device_reboot;
++	}
++
+ 	rk808->i2c = client;
+ 	rk808_i2c_client = client;
+ 	i2c_set_clientdata(client, rk808);

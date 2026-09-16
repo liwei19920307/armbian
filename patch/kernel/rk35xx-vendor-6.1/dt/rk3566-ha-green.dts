@@ -242,7 +242,6 @@
 		wakeup-source;
 		#clock-cells = <1>;
 		clock-output-names = "rk808-clkout1", "rk808-clkout2";
-		pmic-reset-func = <0>;
 		not-save-power-en = <1>;
 
 		pinctrl-names = "default";

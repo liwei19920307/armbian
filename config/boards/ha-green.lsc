@@ -61,9 +61,33 @@ function custom_kernel_config__ha_green_apply_quirks() {
 		"ha-green:RTC_DRV_PCF8563=y"
 	)
 	if [[ -f .config ]]; then
-		display_alert "ha-green" "HAOS quirks + PCF8563 RTC" "info"
+		display_alert "ha-green" "Disable DW_WATCHDOG + PCF8563 RTC (HA OS style)" "info"
 		kernel_config_set_n CONFIG_DW_WATCHDOG
 		kernel_config_set_n CONFIG_RTC_DRV_RK808
 		kernel_config_set_y CONFIG_RTC_DRV_PCF8563
+	fi
+}
+
+# Serial kernel log on debug UART (FIQ ttyFIQ0 + earlycon on uart2)
+function post_family_tweaks_bsp__ha_green_serial_console() {
+	if [[ -f "${SDCARD}/boot/armbianEnv.txt" ]]; then
+		if grep -q '^verbosity=' "${SDCARD}/boot/armbianEnv.txt"; then
+			sed -i 's/^verbosity=.*/verbosity=7/' "${SDCARD}/boot/armbianEnv.txt"
+		else
+			echo 'verbosity=7' >> "${SDCARD}/boot/armbianEnv.txt"
+		fi
+		if grep -q '^earlycon=' "${SDCARD}/boot/armbianEnv.txt"; then
+			sed -i 's/^earlycon=.*/earlycon=on/' "${SDCARD}/boot/armbianEnv.txt"
+		else
+			echo 'earlycon=on' >> "${SDCARD}/boot/armbianEnv.txt"
+		fi
+		if grep -q '^extraargs=' "${SDCARD}/boot/armbianEnv.txt"; then
+			if ! grep -q 'ttyFIQ0' "${SDCARD}/boot/armbianEnv.txt"; then
+				sed -i 's/^extraargs="/extraargs="console=ttyFIQ0,1500000 earlycon=uart8250,mmio32,0xfe660000,1500000 /' "${SDCARD}/boot/armbianEnv.txt"
+				sed -i "s/^extraargs='/extraargs='console=ttyFIQ0,1500000 earlycon=uart8250,mmio32,0xfe660000,1500000 /" "${SDCARD}/boot/armbianEnv.txt"
+			fi
+		else
+			echo 'extraargs=console=ttyFIQ0,1500000 earlycon=uart8250,mmio32,0xfe660000,1500000' >> "${SDCARD}/boot/armbianEnv.txt"
+		fi
 	fi
 }
