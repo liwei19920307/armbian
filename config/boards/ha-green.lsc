@@ -24,9 +24,9 @@ ROCKUSB_BLOB="rk35/rk356x_spl_loader_v1.21.113.bin"
 
 function post_family_config__ha-green_use_mainline_uboot() {
 	BOOTSOURCE="https://github.com/u-boot/u-boot.git"
-	BOOTBRANCH="tag:v2026.07"
+	BOOTBRANCH="tag:v2026.10"
 	BOOTDIR="u-boot-${BOARD}"
-	BOOTPATCHDIR="u-boot-${BOARD}"
+	BOOTPATCHDIR="v2026.10 u-boot-ha-green"
 	BOOTDELAY=3
 
 	UBOOT_TARGET_MAP="BL31=${RKBIN_DIR}/${BL31_BLOB} ROCKCHIP_TPL=${RKBIN_DIR}/${DDR_BLOB};;u-boot-rockchip.bin u-boot-rockchip-spi.bin u-boot.itb idbloader.img idbloader-spi.img"
